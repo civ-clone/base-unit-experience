@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/base-unit-experience",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Experience for civ-clone units: what a unit has earned towards its next promotion, the levels it owes, the rule types a game's experience is made of, and builders for Civilization IV's numbers.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/base-unit-experience.git",
