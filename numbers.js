@@ -22,7 +22,7 @@ exports.clampExperience = clampExperience;
  *  attacker gains `clamp(round(4 × D / A), 1, 10)`, a winning defender `clamp(round(2 × A / D), 1, 10)`. The harder
  *  the fight, the more it teaches. Deterministic: no number is drawn.
  */
-const strengthExperienceRules = (ruleRegistry, { id, strengths = (0, experienceRules_1.attackStrengths)(ruleRegistry), attacker = 4, defender = 2, minimum = 1, maximum = 10, } = {}) => [
+const strengthExperienceRules = (game, { id, strengths = (0, experienceRules_1.attackStrengths)(game.rules), attacker = 4, defender = 2, minimum = 1, maximum = 10, } = {}) => [
     new BattleExperience_1.default(...(id === undefined ? [] : [id]), new Criterion_1.default((unit, other, action, outcome) => outcome === 'won'), new Effect_1.default((unit, other, action) => {
         if (action.unit() === unit) {
             const [attack, defence] = strengths(unit, other);

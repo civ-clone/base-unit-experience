@@ -31,7 +31,9 @@ export interface StrengthExperienceOptions {
  *  the fight, the more it teaches. Deterministic: no number is drawn.
  */
 export declare const strengthExperienceRules: (
-  ruleRegistry: RuleRegistry,
+  game: {
+    rules: RuleRegistry;
+  },
   {
     id,
     strengths,

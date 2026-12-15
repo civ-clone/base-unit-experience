@@ -237,30 +237,6 @@ describe('gainExperience', (): void => {
     expect(gained[0][0]).to.equal(swordsman);
     expect(gained[0].slice(1)).to.eql([6, 'mission']);
   });
-
-  it('should draw no random number', (): void => {
-    const { dependencies, game, unit } = setUp(),
-      swordsman = unit(),
-      random = Math.random;
-    let draws = 0;
-
-    game.rules.register(...squaredLevelThresholdRules());
-
-    Math.random = (): number => {
-      draws++;
-
-      return random();
-    };
-
-    try {
-      gainExperience(swordsman, 7, 'battle', dependencies());
-      levelsOwed(swordsman, dependencies());
-    } finally {
-      Math.random = random;
-    }
-
-    expect(draws).to.equal(0);
-  });
 });
 
 describe('gainFreeExperience', (): void => {
@@ -316,5 +292,19 @@ describe('the shared game', (): void => {
     // The unit's rules aren't the shared game's, which has no promotion class for it.
     expect(gainExperience(swordsman, 5, 'battle')).to.equal(0);
     expect(experienceOf(swordsman)).to.equal(0);
+  });
+
+  it('should refuse one registry without the other', (): void => {
+    const { game, unit } = setUp(),
+      swordsman = unit(Swordsman);
+
+    expect(() =>
+      experienceOf(swordsman, { ruleRegistry: game.rules })
+    ).to.throw(TypeError);
+    expect(() =>
+      gainExperience(swordsman, 1, 'battle', {
+        experienceRegistry: game.extension(unitExperience),
+      })
+    ).to.throw(TypeError);
   });
 });

@@ -17,10 +17,19 @@ const experienceDependencies = (game) => ({
     ruleRegistry: game.rules,
 });
 exports.experienceDependencies = experienceDependencies;
-const resolve = ({ experienceRegistry, ruleRegistry = RuleRegistry_1.instance, }) => ({
-    experienceRegistry: experienceRegistry !== null && experienceRegistry !== void 0 ? experienceRegistry : defaultGame_1.defaultGame.extension(UnitExperience_1.unitExperience),
-    ruleRegistry,
-});
+/**
+ * Both registries, or the shared game's. One alone is refused: a game's rules with the shared game's experience (or
+ *  the other way round) would keep one game's experience in another.
+ */
+const resolve = ({ experienceRegistry, ruleRegistry, }) => {
+    if ((experienceRegistry === undefined) !== (ruleRegistry === undefined)) {
+        throw new TypeError('base-unit-experience: pass both `experienceRegistry` and `ruleRegistry` (`experienceDependencies(game)`), or neither.');
+    }
+    return {
+        experienceRegistry: experienceRegistry !== null && experienceRegistry !== void 0 ? experienceRegistry : defaultGame_1.defaultGame.extension(UnitExperience_1.unitExperience),
+        ruleRegistry: ruleRegistry !== null && ruleRegistry !== void 0 ? ruleRegistry : RuleRegistry_1.instance,
+    };
+};
 /** The most levels a unit is counted as reaching, so that a threshold rule that never runs out can't hang a game. */
 exports.MAXIMUM_LEVEL = 1000;
 const sum = (values) => values.reduce((total, value) => typeof value === 'number' && Number.isFinite(value)
@@ -80,12 +89,8 @@ const levelOf = (unit, dependencies = {}) => {
 exports.levelOf = levelOf;
 /** How many levels `unit` has reached and not yet taken: each is a promotion it may choose. */
 const levelsOwed = (unit, dependencies = {}) => {
-    const resolved = resolve(dependencies), entry = resolved.experienceRegistry.getByUnit(unit);
-    // A unit with no entry has neither experience nor levels: no rule need be asked.
-    if (entry === null) {
-        return 0;
-    }
-    return Math.max(0, (0, exports.levelOf)(unit, resolved) - entry.levelsTaken());
+    const resolved = resolve(dependencies);
+    return Math.max(0, (0, exports.levelOf)(unit, resolved) - (0, exports.levelsTakenOf)(unit, resolved));
 };
 exports.levelsOwed = levelsOwed;
 /**

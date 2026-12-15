@@ -34,14 +34,26 @@ export const experienceDependencies = (
   ruleRegistry: game.rules,
 });
 
+/**
+ * Both registries, or the shared game's. One alone is refused: a game's rules with the shared game's experience (or
+ *  the other way round) would keep one game's experience in another.
+ */
 const resolve = ({
   experienceRegistry,
-  ruleRegistry = ruleRegistryInstance,
-}: ExperienceDependencies): Required<ExperienceDependencies> => ({
-  experienceRegistry:
-    experienceRegistry ?? defaultGame.extension(unitExperience),
   ruleRegistry,
-});
+}: ExperienceDependencies): Required<ExperienceDependencies> => {
+  if ((experienceRegistry === undefined) !== (ruleRegistry === undefined)) {
+    throw new TypeError(
+      'base-unit-experience: pass both `experienceRegistry` and `ruleRegistry` (`experienceDependencies(game)`), or neither.'
+    );
+  }
+
+  return {
+    experienceRegistry:
+      experienceRegistry ?? defaultGame.extension(unitExperience),
+    ruleRegistry: ruleRegistry ?? ruleRegistryInstance,
+  };
+};
 
 /** The most levels a unit is counted as reaching, so that a threshold rule that never runs out can't hang a game. */
 export const MAXIMUM_LEVEL = 1000;
@@ -150,15 +162,9 @@ export const levelsOwed = (
   unit: Unit,
   dependencies: ExperienceDependencies = {}
 ): number => {
-  const resolved = resolve(dependencies),
-    entry = resolved.experienceRegistry.getByUnit(unit);
+  const resolved = resolve(dependencies);
 
-  // A unit with no entry has neither experience nor levels: no rule need be asked.
-  if (entry === null) {
-    return 0;
-  }
-
-  return Math.max(0, levelOf(unit, resolved) - entry.levelsTaken());
+  return Math.max(0, levelOf(unit, resolved) - levelsTakenOf(unit, resolved));
 };
 
 /**

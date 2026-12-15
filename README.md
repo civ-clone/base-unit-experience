@@ -13,7 +13,8 @@ experience: reading a unit's experience makes none, so a game in which no unit g
 
 ## Helpers
 
-Each takes `{ experienceRegistry, ruleRegistry }` (`experienceDependencies(game)`), or reads the shared game's.
+Each takes `{ experienceRegistry, ruleRegistry }` (`experienceDependencies(game)`), both or neither: with neither it
+reads the shared game's.
 
 - `experienceOf(unit)`, `levelsTakenOf(unit)`;
 - `levelOf(unit)`, the highest level its experience reaches, and `levelsOwed(unit)`, those reached and not yet taken;
@@ -47,7 +48,7 @@ a rule here can give each survivor its `BattleExperience` for `survived`.
 
 ## Civilization IV's numbers
 
-- `strengthExperienceRules(rules, { strengths })`: a winning attacker gains `clamp(round(4 × D / A), 1, 10)`, a winning
+- `strengthExperienceRules(game, { strengths })`: a winning attacker gains `clamp(round(4 × D / A), 1, 10)`, a winning
   defender `clamp(round(2 × A / D), 1, 10)`, at the strengths the battle was fought at (`attackStrengths` by default,
   or base-combat-rounds' `roundsStrengths`);
 - `experienceCapRules({ cap: 10, appliesTo })`;

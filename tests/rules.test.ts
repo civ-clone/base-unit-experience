@@ -40,6 +40,15 @@ import UnitExperience from '../UnitExperience';
 import { experienceAdditionalData } from '../additionalData';
 import { expect } from 'chai';
 import { unitExperience } from '../UnitExperience';
+import Created from '@civ-clone/core-unit/Rules/Created';
+import Destroyed from '@civ-clone/core-unit/Rules/Destroyed';
+import ExperienceAwarded from '@civ-clone/core-unit-promotion/Rules/ExperienceAwarded';
+import PromotionsRevoked from '@civ-clone/core-unit-promotion/Rules/PromotionsRevoked';
+import { defaultGame } from '@civ-clone/core-game/defaultGame';
+import { instance as randomInstance } from '@civ-clone/core-random';
+
+const registerAndReturn = (game: ReturnType<typeof setUp>['game']) =>
+  experienceRules(game);
 
 class Veteran extends Promotion {}
 class CombatI extends Promotion {}
@@ -137,7 +146,7 @@ describe('battleExperienceRules', (): void => {
 
     game.rules.register(
       ...battleExperienceRules(game),
-      ...strengthExperienceRules(game.rules)
+      ...strengthExperienceRules(game)
     );
 
     [swordsman, attacker].forEach((unit: Unit) => unit.moves().set(1));
@@ -173,7 +182,7 @@ describe('battleExperienceRules', (): void => {
 
     game.rules.register(
       ...battleExperienceRules(game),
-      ...strengthExperienceRules(game.rules)
+      ...strengthExperienceRules(game)
     );
 
     // Half a move: attack 2 against defence 4, round(4 × 4 / 2) = 8.
@@ -218,7 +227,7 @@ describe('battleExperienceRules', (): void => {
 
     game.rules.register(
       ...battleExperienceRules(game),
-      ...strengthExperienceRules(game.rules)
+      ...strengthExperienceRules(game)
     );
     swordsman.moves().set(1);
 
@@ -260,7 +269,7 @@ describe('battleExperienceRules', (): void => {
         id: 'test:battle',
         priority: new Low(),
       }),
-      ...strengthExperienceRules(game.rules, {
+      ...strengthExperienceRules(game, {
         strengths: (): [number, number] => [3, 4],
       }),
       new BattleExperience(new Effect(() => 2)),
@@ -292,6 +301,40 @@ describe('battleExperienceRules', (): void => {
 
     expect(experienceOf(swordsman, dependencies())).to.equal(9);
     expect(game.rules.getById('test:battle')).to.not.be.undefined;
+  });
+});
+
+describe('determinism', (): void => {
+  it('should draw no random number, from the shared generator or the game`s, in a battle, a cap or free experience', (): void => {
+    const { dependencies, enemy, game, other, unit } = setUp();
+
+    game.rules.register(
+      ...registerAndReturn(game),
+      ...battleExperienceRules(game),
+      ...strengthExperienceRules(game),
+      ...experienceCapRules({ appliesTo: () => true }),
+      ...squaredLevelThresholdRules(),
+      ...freeExperienceRules(game),
+      new FreeExperience(new Effect(() => 2))
+    );
+
+    const shared = randomInstance.calls(),
+      own = game.rng.calls(),
+      swordsman = unit(),
+      pikeman = unit(Pikeman, enemy, other);
+
+    swordsman.moves().set(1);
+    game.rules.process(
+      Defeated,
+      pikeman,
+      swordsman,
+      new Action(swordsman.tile(), pikeman.tile(), swordsman, game.rules)
+    );
+    takeLevel(swordsman, dependencies());
+
+    expect(experienceOf(swordsman, dependencies())).to.equal(6);
+    expect(randomInstance.calls()).to.equal(shared);
+    expect(game.rng.calls()).to.equal(own);
   });
 });
 
@@ -387,8 +430,15 @@ describe('registerExperience', (): void => {
   it('should register the class and the rules, and nothing on import', (): void => {
     const { game } = setUp();
 
-    expect(game.rules.entries().some((rule) => rule instanceof Defeated)).to
-      .false;
+    // Importing this package (as this file has) registers nothing in the shared game.
+    [
+      Created,
+      Defeated,
+      Destroyed,
+      ExperienceAwarded,
+      PromotionsRevoked,
+    ].forEach((RuleType) => expect(defaultGame.rules.get(RuleType)).to.eql([]));
+    expect(defaultGame.classes.get('UnitExperience')).to.null;
 
     registerExperience(game, { prefix: 'test' });
 
